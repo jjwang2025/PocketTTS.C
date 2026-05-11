@@ -750,6 +750,7 @@ std::pair<std::string, int> PrepareTextPrompt(
     std::replace(prepared.begin(), prepared.end(), '\n', ' ');
     std::replace(prepared.begin(), prepared.end(), '\r', ' ');
     prepared = std::regex_replace(prepared, std::regex("[ ]{2,}"), " ");
+    prepared = std::regex_replace(prepared, std::regex("\\bPocketTTS\\.C\\b"), "Pocket T T S dot C");
     if (remove_semicolons) {
         std::replace(prepared.begin(), prepared.end(), ';', ',');
     }
