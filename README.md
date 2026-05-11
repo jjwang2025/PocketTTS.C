@@ -47,7 +47,7 @@ Once assets are prepared, runtime inference is intended to work without Python.
 
 ## Repository Layout
 
-- `include/pocket_tts_c.hpp`: public C++ API
+- `include/pocket_tts.hpp`: public C++ API
 - `src/pocket_tts_engine.cpp`: runtime implementation
 - `examples/demo_cpp.cpp`: minimal embedding example
 - `examples/pocket_tts_cli.cpp`: command-line example
@@ -141,7 +141,7 @@ Use `assets/config/runtime_manifest.example.json` as the public template for doc
 ## C++ API
 
 ```cpp
-#include "pocket_tts_c.hpp"
+#include "pocket_tts.hpp"
 
 int main() {
     pocket_tts::Engine engine;

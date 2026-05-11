@@ -1,4 +1,4 @@
-#include "../include/pocket_tts_c.hpp"
+#include "../include/pocket_tts.hpp"
 
 #ifdef POCKET_TTS_C_ENABLE_ORT
 #include <onnxruntime_cxx_api.h>

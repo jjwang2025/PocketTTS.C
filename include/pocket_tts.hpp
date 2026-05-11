@@ -1,5 +1,5 @@
-#ifndef POCKET_TTS_C_HPP
-#define POCKET_TTS_C_HPP
+#ifndef POCKET_TTS_HPP
+#define POCKET_TTS_HPP
 
 #include <memory>
 #include <string>

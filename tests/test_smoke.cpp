@@ -1,4 +1,4 @@
-#include "../include/pocket_tts_c.hpp"
+#include "../include/pocket_tts.hpp"
 
 #include <filesystem>
 #include <iostream>
