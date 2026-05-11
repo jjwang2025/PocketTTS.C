@@ -1,0 +1,188 @@
+{
+  "schema_version": 1,
+  "project": "PocketTTS.C",
+  "runtime": "onnxruntime",
+  "platform": "windows-x64",
+  "design": {
+    "export_strategy": "split_graphs",
+    "reason": "Pocket TTS relies on streaming KV-cache state for FlowLM and Mimi, so a split export keeps runtime state explicit and manageable in C++."
+  },
+  "graphs": [
+    {
+      "name": "voice_encoder",
+      "path": "assets/onnx/voice_encoder.onnx",
+      "purpose": "Encode reference audio into FlowLM voice-conditioning embeddings.",
+      "inputs": [
+        {
+          "name": "audio",
+          "dtype": "float32",
+          "shape": ["batch", 1, "samples"]
+        }
+      ],
+      "outputs": [
+        {
+          "name": "voice_conditioning",
+          "dtype": "float32",
+          "shape": ["batch", "voice_frames", "flow_dim"]
+        }
+      ],
+      "notes": [
+        "This graph includes Mimi encoder, Mimi encoder transformer/downsample, and FlowLM speaker projection.",
+        "The caller prepends BOS-before-voice on the C++ side when required by config."
+      ]
+    },
+    {
+      "name": "flow_lm_prefill",
+      "path": "assets/onnx/flow_lm_prefill.onnx",
+      "purpose": "Prefill FlowLM caches from conditioning embeddings and tokenized text.",
+      "inputs": [
+        {
+          "name": "text_tokens",
+          "dtype": "int64",
+          "shape": ["batch", "text_tokens"]
+        },
+        {
+          "name": "audio_conditioning",
+          "dtype": "float32",
+          "shape": ["batch", "conditioning_frames", "flow_dim"]
+        },
+        {
+          "name": "kv_cache_in",
+          "dtype": "float32",
+          "shape": ["num_layers", 2, "batch", "cache_capacity", "num_heads", "head_dim"]
+        },
+        {
+          "name": "offset_in",
+          "dtype": "int64",
+          "shape": ["num_layers", "batch"]
+        }
+      ],
+      "outputs": [
+        {
+          "name": "kv_cache_out",
+          "dtype": "float32",
+          "shape": ["num_layers", 2, "batch", "cache_capacity", "num_heads", "head_dim"]
+        },
+        {
+          "name": "offset_out",
+          "dtype": "int64",
+          "shape": ["num_layers", "batch"]
+        }
+      ],
+      "notes": [
+        "This graph consumes SentencePiece token ids rather than raw text.",
+        "Tokenization and text chunking stay outside ONNX and are implemented in C++."
+      ]
+    },
+    {
+      "name": "flow_lm_step",
+      "path": "assets/onnx/flow_lm_step.onnx",
+      "purpose": "Generate one latent frame and updated FlowLM caches.",
+      "inputs": [
+        {
+          "name": "backbone_input_latent",
+          "dtype": "float32",
+          "shape": ["batch", 1, "latent_dim"]
+        },
+        {
+          "name": "kv_cache_in",
+          "dtype": "float32",
+          "shape": ["num_layers", 2, "batch", "cache_capacity", "num_heads", "head_dim"]
+        },
+        {
+          "name": "offset_in",
+          "dtype": "int64",
+          "shape": ["num_layers", "batch"]
+        },
+        {
+          "name": "temperature",
+          "dtype": "float32",
+          "shape": []
+        },
+        {
+          "name": "lsd_decode_steps",
+          "dtype": "int64",
+          "shape": []
+        },
+        {
+          "name": "eos_threshold",
+          "dtype": "float32",
+          "shape": []
+        }
+      ],
+      "outputs": [
+        {
+          "name": "next_latent",
+          "dtype": "float32",
+          "shape": ["batch", 1, "latent_dim"]
+        },
+        {
+          "name": "is_eos",
+          "dtype": "bool",
+          "shape": ["batch", 1]
+        },
+        {
+          "name": "kv_cache_out",
+          "dtype": "float32",
+          "shape": ["num_layers", 2, "batch", "cache_capacity", "num_heads", "head_dim"]
+        },
+        {
+          "name": "offset_out",
+          "dtype": "int64",
+          "shape": ["num_layers", "batch"]
+        }
+      ],
+      "notes": [
+        "Sampling noise is generated inside the graph for parity with Python.",
+        "If deterministic export is preferred later, noise can be moved to an explicit input."
+      ]
+    },
+    {
+      "name": "mimi_decoder_step",
+      "path": "assets/onnx/mimi_decoder_step.onnx",
+      "purpose": "Decode one generated latent frame into one streaming audio chunk.",
+      "inputs": [
+        {
+          "name": "latent_frame",
+          "dtype": "float32",
+          "shape": ["batch", 1, "latent_dim"]
+        },
+        {
+          "name": "mimi_kv_cache_in",
+          "dtype": "float32",
+          "shape": ["mimi_num_layers", 2, "batch", "mimi_cache_capacity", "mimi_num_heads", "mimi_head_dim"]
+        },
+        {
+          "name": "mimi_offset_in",
+          "dtype": "int64",
+          "shape": ["mimi_num_layers", "batch"]
+        }
+      ],
+      "outputs": [
+        {
+          "name": "audio_chunk",
+          "dtype": "float32",
+          "shape": ["batch", 1, "samples_per_chunk"]
+        },
+        {
+          "name": "mimi_kv_cache_out",
+          "dtype": "float32",
+          "shape": ["mimi_num_layers", 2, "batch", "mimi_cache_capacity", "mimi_num_heads", "mimi_head_dim"]
+        },
+        {
+          "name": "mimi_offset_out",
+          "dtype": "int64",
+          "shape": ["mimi_num_layers", "batch"]
+        }
+      ],
+      "notes": [
+        "This graph includes latent de-normalization, Mimi quantizer passthrough, decoder transformer, upsample, and SEANet decoder."
+      ]
+    }
+  ],
+  "external_assets": {
+    "tokenizer_model": "assets/config/tokenizer.model",
+    "voice_state_format": "safetensors",
+    "voice_state_usage": "Optional precomputed FlowLM cache snapshots for bundled voices."
+  }
+}

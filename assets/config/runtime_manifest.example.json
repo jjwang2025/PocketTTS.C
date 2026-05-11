@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "language": "english_2026-04",
+  "sample_rate": 24000,
+  "frame_rate": 12.5,
+  "insert_bos_before_voice": true,
+  "pad_with_spaces_for_short_inputs": false,
+  "remove_semicolons": false,
+  "model_recommended_frames_after_eos": 2,
+  "tokenizer": {
+    "type": "sentencepiece",
+    "path": "assets/config/tokenizer.model",
+    "vocab_size": 4000
+  },
+  "flow_lm": {
+    "d_model": 1024,
+    "latent_dim": 32,
+    "num_layers": 6,
+    "num_heads": 16,
+    "head_dim": 64,
+    "graphs": {
+      "prefill": "assets/onnx/flow_lm_prefill.onnx",
+      "step": "assets/onnx/flow_lm_step.onnx"
+    }
+  },
+  "voice_encoder": {
+    "graph": "assets/onnx/voice_encoder.onnx"
+  },
+  "mimi": {
+    "sample_rate": 24000,
+    "frame_rate": 12.5,
+    "encoder_frame_rate": 25.0,
+    "latent_dim": 32,
+    "num_layers": 2,
+    "num_heads": 8,
+    "head_dim": 64,
+    "graph": "assets/onnx/mimi_decoder_step.onnx"
+  },
+  "default_voice": {
+    "name": "default",
+    "state_path": "assets/voices/default.safetensors"
+  }
+}
